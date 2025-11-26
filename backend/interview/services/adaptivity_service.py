@@ -1,6 +1,5 @@
 import logging
 from typing import Optional
-from ..models import Task, Interview
 
 logger = logging.getLogger(__name__)
 
@@ -23,8 +22,11 @@ class AdaptivityService:
             self._scibox_service = scibox_service
         return self._scibox_service
 
-    def generate_initial_task(self, interview: Interview) -> Task:
+    def generate_initial_task(self, interview):
         """Генерация первой задачи собеседования"""
+        # Импортируем модели здесь, чтобы избежать циклических импортов
+        from ..models import Task
+
         logger.info(f"Генерация начальной задачи для интервью {interview.id}")
 
         try:
@@ -52,8 +54,11 @@ class AdaptivityService:
             logger.error(f"Ошибка генерации начальной задачи: {e}")
             return self._create_fallback_task(interview, 1, 'medium')
 
-    def generate_next_task(self, interview: Interview, previous_score: float) -> Optional[Task]:
+    def generate_next_task(self, interview, previous_score):
         """Генерация следующей задачи на основе результатов"""
+        # Импортируем модели здесь
+        from ..models import Task
+
         completed_tasks = interview.tasks.filter(completed=True).count()
 
         if completed_tasks >= self.max_tasks:
@@ -94,7 +99,7 @@ class AdaptivityService:
             logger.error(f"Ошибка генерации следующей задачи: {e}")
             return self._create_fallback_task(interview, completed_tasks + 1, next_difficulty)
 
-    def _calculate_next_difficulty(self, current_difficulty: str, score: float) -> str:
+    def _calculate_next_difficulty(self, current_difficulty, score):
         """Расчет сложности следующей задачи"""
         current_index = self.difficulty_levels.index(current_difficulty)
 
@@ -107,7 +112,7 @@ class AdaptivityService:
 
         return self.difficulty_levels[next_index]
 
-    def _get_topic_by_position(self, position: str) -> str:
+    def _get_topic_by_position(self, position):
         """Определение темы задач"""
         topic_mapping = {
             'backend': 'algorithms',
@@ -116,7 +121,7 @@ class AdaptivityService:
         }
         return topic_mapping.get(position, 'algorithms')
 
-    def _format_task_description(self, task_data: dict) -> str:
+    def _format_task_description(self, task_data):
         """Форматирование описания задачи"""
         description = task_data.get('description', '')
         examples = task_data.get('examples', [])
@@ -134,8 +139,10 @@ class AdaptivityService:
 
         return description
 
-    def _create_fallback_task(self, interview: Interview, task_number: int, difficulty: str) -> Task:
+    def _create_fallback_task(self, interview, task_number, difficulty):
         """Создание резервной задачи"""
+        from ..models import Task
+
         fallback_tasks = {
             'easy': {
                 'title': 'Сумма двух чисел',
